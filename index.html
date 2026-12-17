@@ -58,7 +58,7 @@
     <div id="area">
       <h2 id="ttl" style="text-align:center"></h2>
       <p id="mta" style="text-align:center;font-weight:700;margin:.4rem 0"></p>
-      <table><thead><tr><th>WK</th><th>LSN</th><th>STRAND</th><th>SUB-STRAND</th><th>LESSON LEARNING OUTCOMES</th><th>KEY INQUIRY QN</th><th>EXPERIENCES</th><th>RESOURCES</th><th>ASSESSMENT</th><th>REFL</th></tr></thead><tbody id="tb"></tbody></table>
+      <table><thead><tr><th>WK</th><th>LSN</th><th>STRAND</th><th>SUB-STRAND</th><th>LESSON LEARNING OUTCOMES</th><th>EXPERIENCES</th><th>KEY INQUIRY QN</th><th>RESOURCES</th><th>ASSESSMENT</th><th>REFL</th></tr></thead><tbody id="tb"></tbody></table>
     </div>
   </div>
 </div>
@@ -84,7 +84,7 @@ async function run(){
     const d=await r.json();if(!r.ok)throw new Error(d.error||"Server error");
     ttl.textContent=sch.value.toUpperCase()+" — K.I.C.D SCHEME OF WORK";
     mta.textContent=`${p.grade} | ${p.subject} | ${p.term} | ${yr.value} | ${tch.value}`;
-    tb.innerHTML=d.map(x=>`<tr>${["wk","lsn","strand","sub_strand","slo","kiq","experiences","resources","assessment"].map(k=>`<td contenteditable="true">${x[k]||""}</td>`).join("")}<td contenteditable="true"></td></tr>`).join("");
+    tb.innerHTML=d.map(x=>`<tr>${["wk","lsn","strand","sub_strand","slo","experiences","kiq","resources","assessment"].map(k=>`<td contenteditable="true">${x[k]||""}</td>`).join("")}<td contenteditable="true"></td></tr>`).join("");
     st.textContent="";out.style.display="block";
   }catch(e){st.style.color="#dc2626";st.textContent="Error: "+e.message;}
   finally{b.disabled=false;}
