@@ -14,7 +14,8 @@ exports.handler = async function (event) {
       (body.custom ? "Topics: " + body.custom + "\n" : "Use authentic KICD Strands and Sub-strands for this grade and term.\n") +
       "Return ONLY a JSON array where each object has keys: wk, lsn, strand, sub_strand, slo, kiq, experiences, resources, assessment.";
 
-  var url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey;
+  var host = "generativelanguage" + ".googleapis.com";
+var url = "https://" + host + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
     var response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
