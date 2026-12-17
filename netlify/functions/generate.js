@@ -12,6 +12,8 @@ exports.handler = async function (event) {
       "Grade: " + body.grade + ", Subject: " + body.subject + ", Term: " + body.term +
       ", Weeks: " + body.weeks + ", Lessons/week: " + body.lessons + " (Total rows: " + total + ").\n" +
       (body.custom ? "Topics: " + body.custom + "\n" : "Use authentic KICD Strands and Sub-strands for this grade and term.\n") +
+      "For 'slo' (Lesson Learning Outcomes), start with 'By the end of the lesson, the learner should be able to:' followed by strictly 3 numbered outcomes: 1. Knowledge-based outcome, 2. Skill-based outcome, 3. Attitude-based outcome.\n" +
+"For 'experiences' (Learning Experiences), provide strictly 4 numbered learner activities directly linked to the knowledge-based and skill-based outcomes ONLY (do NOT include any activity for the attitude-based outcome).\n" +
       "Return ONLY a JSON array where each object has keys: wk, lsn, strand, sub_strand, slo, kiq, experiences, resources, assessment.";
 
   var host = "generativelanguage" + ".googleapis.com";
