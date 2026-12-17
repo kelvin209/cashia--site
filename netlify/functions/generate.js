@@ -1,0 +1,40 @@
+exports.handler = async function (event) {
+  var apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return { statusCode: 500, body: JSON.stringify({ error: "API Key not set in Netlify yet." }) };
+  }
+
+  try {
+    var body = JSON.parse(event.body);
+    var total = body.weeks * body.lessons;
+    var prompt =
+      "Create an official Kenyan K.I.C.D CBC Scheme of Work in strict JSON array format.\n" +
+      "Grade: " + body.grade + ", Subject: " + body.subject + ", Term: " + body.term +
+      ", Weeks: " + body.weeks + ", Lessons/week: " + body.lessons + " (Total rows: " + total + ").\n" +
+      (body.custom ? "Topics: " + body.custom + "\n" : "Use authentic KICD Strands and Sub-strands for this grade and term.\n") +
+      "Return ONLY a JSON array where each object has keys: wk, lsn, strand, sub_strand, slo, kiq, experiences, resources, assessment.";
+
+    var url = "https://googleapis.com" + apiKey;
+    var response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.3, responseMimeType: "application/json" }
+      })
+    });
+
+    var result = await response.json();
+    if (!response.ok) {
+      return { statusCode: 500, body: JSON.stringify({ error: result.error.message }) };
+    }
+
+    return {
+      statusCode: 200,
+      headers: { "Content-Type": "application/json" },
+      body: result.candidates[0].content.parts[0].text
+    };
+  } catch (err) {
+    return { statusCode: 500, body: JSON.stringify({ error: err.message }) };
+  }
+};
