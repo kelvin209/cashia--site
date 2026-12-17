@@ -18,7 +18,7 @@ exports.handler = async function (event) {
 
   var host = "generativelanguage" + ".googleapis.com";
 var models = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
-var data;
+var result;
 for (var i = 0; i < models.length; i++) {
   var url = "https://" + host + "/v1beta/models/" + models[i] + ":generateContent?key=" + apiKey;
 
@@ -35,7 +35,7 @@ for (var i = 0; i < models.length; i++) {
       })
     });
 
-    var result = await response.json();
+     result = await response.json();
     if (!response.ok) {
       return { statusCode: 500, body: JSON.stringify({ error: result.error.message }) };
     }
