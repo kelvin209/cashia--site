@@ -17,7 +17,11 @@ exports.handler = async function (event) {
       "Return ONLY a JSON array where each object has keys: wk, lsn, strand, sub_strand, slo, kiq, experiences, resources, assessment.";
 
   var host = "generativelanguage" + ".googleapis.com";
-var url = "https://" + host + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
+var models = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+var data;
+for (var i = 0; i < models.length; i++) {
+  var url = "https://" + host + "/v1beta/models/" + models[i] + ":generateContent?key=" + apiKey;
+
     var response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
