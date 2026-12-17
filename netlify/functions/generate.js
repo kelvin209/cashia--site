@@ -22,7 +22,11 @@ var data;
 for (var i = 0; i < models.length; i++) {
   var url = "https://" + host + "/v1beta/models/" + models[i] + ":generateContent?key=" + apiKey;
 
-    var response = await fetch(url, {
+    data = await response.json();
+  if (response.ok) break;
+  if ((response.status === 503 || response.status === 429) && i < models.length - 1) { await new Promise(function(r) { setTimeout(r, 1500); }); continue; }
+  break;
+}
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
