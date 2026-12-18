@@ -1,69 +1,102 @@
-exports.handler = async function (event) {
+exports.handler = async (event) => {
   if (event.httpMethod !== "POST") {
-    return { statusCode: 405, body: JSON.stringify({ error: "Method Not Allowed" }) };
-  }
-
-  var apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return { statusCode: 500, body: JSON.stringify({ error: "API Key not set in Netlify yet." }) };
+    return {
+      statusCode: 405,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ error: "Method Not Allowed" }),
+    };
   }
 
   try {
-    var body = JSON.parse(event.body);
-    var total = body.weeks * body.lessons;
-    var prompt =
-      "Create an official Kenyan K.I.C.D CBC Scheme of Work in strict JSON array format.\n" +
-      "Grade: " + body.grade + ", Subject: " + body.subject + ", Term: " + body.term +
-      ", Weeks: " + body.weeks + ", Lessons/week: " + body.lessons + " (Total rows: " + total + ").\n" +
-      (body.custom ? "Topics: " + body.custom + "\n" : "Use authentic KICD Strands and Sub-Strands for this grade and term.\n") +
-      "For 'slo' (Lesson Learning Outcomes), start with 'By the end of the lesson, the learner should be able to:' followed by strictly 3 numbered outcomes: 1. Knowledge-based outcome, 2. Skill-based outcome, 3. Attitude-based outcome.\n" +
-      "For 'experiences' (Learning Experiences), provide strictly 4 numbered learner activities directly linked to the knowledge-based and skill-based outcomes ONLY (do NOT include any activity for the attitude-based outcome).\n" +
-      "Return ONLY a JSON array where each object has keys: wk, lsn, strand, sub_strand, slo, kiq, experiences, resources, assessment.";
-
-    var host = "generativelanguage" + ".googleapis.com";
-    var models = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
-    var result;
-    var lastError = "Failed to generate scheme.";
-
-    for (var i = 0; i < models.length; i++) {
-      var url = "https://" + host + "/v1beta/models/" + models[i] + ":generateContent?key=" + apiKey;
-      var response = await fetch(url, {
-        method: "POST",
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return {
+        statusCode: 500,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.3, responseMimeType: "application/json" }
-        })
-      });
+        body: JSON.stringify({ error: "Missing GEMINI_API_KEY in Netlify environment variables." }),
+      };
+    }
 
-      result = await response.json();
+    const { grade, subject, term, weeks, lessons, custom } = JSON.parse(event.body || "{}");
 
-      if (response.ok && result.candidates && result.candidates[0]) {
-        var text = result.candidates[0].content.parts[0].text;
-        var clean = text.replace(/```json|```/g, "").trim();
-        return {
-          statusCode: 200,
-          headers: { "Content-Type": "application/json" },
-          body: clean
-        };
-      }
+    const totalWeeks = Number(weeks) || 8;
+    const lessonsPerWeek = Number(lessons) || 4;
+    const customTopicText = custom
+      ? `Focus specifically on these KICD topics/sub-strands: ${custom}.`
+      : `Cover the official Kenya KICD CBC syllabus strands and sub-strands for ${grade} ${subject} in ${term}.`;
 
-      lastError = (result.error && result.error.message) ? result.error.message : "Server busy";
-      if ((response.status === 503 || response.status === 429) && i < models.length - 1) {
-        await new Promise(function (r) { setTimeout(r, 1500); });
-        continue;
-      }
-      break;
+    const prompt = `You are an expert Kenyan KICD CBC curriculum developer.
+Generate a complete, official Kenyan KICD CBC Scheme of Work for:
+- Grade: ${grade}
+- Subject / Learning Area: ${subject}
+- Term: ${term}
+- Duration: ${totalWeeks} weeks, ${lessonsPerWeek} lessons per week
+- Syllabus Scope: ${customTopicText}
+
+Generate rows covering Week 1 to Week ${totalWeeks} (with lessons numbered 1 to ${lessonsPerWeek} per week, or summarized clearly per lesson).
+Return ONLY a valid JSON array of objects. Each object must contain these exact keys:
+- "wk": Week number (e.g., "1")
+- "lsn": Lesson number (e.g., "1")
+- "strand": KICD Strand
+- "sub_strand": KICD Sub-strand
+- "slo": Specific Learning Outcomes (starting with "By the end of the lesson, the learner should be able to...")
+- "experiences": Learning Experiences (learner-centered CBC activities)
+- "kiq": Key Inquiry Question(s)
+- "resources": Learning Resources (KICD approved textbooks, charts, digital devices, realia)
+- "assessment": Assessment Methods (oral questions, observation, written exercise, rubric)`;
+
+    const url = `https://googleapis.com{encodeURIComponent(apiKey)}`;
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: prompt }],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.4,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      const apiErr = data?.error?.message || "Gemini API request failed.";
+      return {
+        statusCode: response.status,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: apiErr }),
+      };
+    }
+
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+    const cleanedJson = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
+    const rows = JSON.parse(cleanedJson);
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return {
+        statusCode: 500,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "AI returned an empty scheme. Please try again." }),
+      };
     }
 
     return {
-      statusCode: 500,
-      body: JSON.stringify({ error: lastError })
+      statusCode: 200,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(rows),
     };
   } catch (err) {
     return {
       statusCode: 500,
-      body: JSON.stringify({ error: err.message })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ error: err.message || "Server error generating scheme." }),
     };
   }
 };
