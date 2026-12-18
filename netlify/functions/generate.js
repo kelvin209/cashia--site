@@ -8,7 +8,8 @@ exports.handler = async (event) => {
     const scope = custom ? `Focus on: ${custom}` : `Full official KICD CBC syllabus for ${grade} ${subject} ${term}`;
     const prompt = `Generate a Kenyan KICD CBC Scheme of Work for ${grade}, ${subject}, ${term}, ${weeks || 8} weeks, ${lessons || 4} lessons/week. ${scope}. Return ONLY a JSON array of objects with exact keys: "wk", "lsn", "strand", "sub_strand", "slo", "experiences", "kiq", "resources", "assessment".`;
 
-    const endpoint = ["https://googleapis.com", "/v1beta/models/gemini-2.5-flash-lite:generateContent?key=", encodeURIComponent(apiKey)].join("");
+    const host = "https://googleapis.com";
+    const endpoint = `https://${host}/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     const res = await fetch(endpoint, {
       method: "POST",
